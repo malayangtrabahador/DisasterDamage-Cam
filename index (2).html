@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DisasterDamageCam Recorder</title>
+<meta name="theme-color" content="#1c1b1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --charcoal: #1c1b1f;
+    --charcoal-light: #2b2a2f;
+    --white: #ffffff;
+    --safety-orange: #e86f18;
+    --online-green: #1B7A34;
+    --offline-red: #B3261E;
+    --grey: #49454f;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--charcoal);
+    color: var(--white);
+    font-family: system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-shell {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 16px;
+    padding-bottom: 40px;
+  }
+
+  header.app-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 4px 16px;
+  }
+  header.app-header img { width: 32px; height: 32px; border-radius: 6px; }
+  header.app-header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+
+  /* --- Camera viewfinder --- */
+  .viewfinder-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: #000;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 2px solid var(--charcoal-light);
+  }
+  #camera-video, #capture-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  #capture-canvas { display: none; }
+
+  .camera-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    font-size: 15px;
+    color: #cfcfd2;
+    background: rgba(0,0,0,0.35);
+  }
+  .camera-hint[hidden] { display: none; }
+
+  .gps-chip {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(0,0,0,0.55);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gps-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--grey);
+  }
+  .gps-dot.locked { background: var(--online-green); }
+  .gps-dot.fair { background: var(--safety-orange); }
+  .gps-dot.poor { background: var(--offline-red); }
+  .gps-dot.searching { background: var(--safety-orange); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .shutter-row {
+    display: flex;
+    justify-content: center;
+    padding: 20px 0 8px;
+  }
+  .shutter-btn {
+    width: 76px; height: 76px;
+    border-radius: 50%;
+    background: var(--white);
+    border: 5px solid var(--safety-orange);
+    cursor: pointer;
+  }
+  .shutter-btn:active { transform: scale(0.94); }
+  .shutter-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    background: var(--online-green);
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    max-width: 90%;
+    text-align: center;
+    z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { background: var(--offline-red); }
+
+  .dashboard-mount { margin-top: 20px; }
+
+  a.reset-link {
+    display: block;
+    text-align: center;
+    color: #8a8790;
+    font-size: 12px;
+    margin-top: 24px;
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="app-header">
+    <img src="icons/icon-192.png" alt="">
+    <h1>DisasterDamageCam Recorder</h1>
+  </header>
+
+  <div class="viewfinder-wrap">
+    <video id="camera-video" autoplay playsinline muted></video>
+    <canvas id="capture-canvas"></canvas>
+    <div class="camera-hint" id="camera-hint">
+      Tap "Allow" when your browser asks for camera access.
+    </div>
+    <div class="gps-chip">
+      <span class="gps-dot" id="gps-dot"></span>
+      <span id="gps-label">Locating…</span>
+    </div>
+  </div>
+
+  <div class="shutter-row">
+    <button class="shutter-btn" id="shutter-btn" aria-label="Capture photo" disabled></button>
+  </div>
+
+  <div class="dashboard-mount" id="queue-dashboard"></div>
+
+  <a href="#" class="reset-link" id="reset-link">Reset camera</a>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="offline-queue-dashboard.js"></script>
+<script src="camera-app.js"></script>
+</body>
+</html>
